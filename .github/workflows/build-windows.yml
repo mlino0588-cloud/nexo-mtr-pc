@@ -27,7 +27,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
 
       - name: Build Nexo MTR
         shell: pwsh
@@ -45,7 +45,7 @@ jobs:
           path: Nexo-MTR-Windows-x64.zip
           if-no-files-found: error
 
-      - name: Publish latest beta release
+      - name: Publish official release
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
@@ -53,12 +53,19 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f beta-latest ${{ github.sha }}
-          git push origin refs/tags/beta-latest --force
 
           if (gh release view beta-latest --repo ${{ github.repository }} 2>$null) {
-            gh release upload beta-latest Nexo-MTR-Windows-x64.zip --clobber --repo ${{ github.repository }}
-            gh release edit beta-latest --title "Nexo MTR para Windows — beta atual" --notes "Versão portátil automática do Nexo MTR para Windows 64 bits. Baixe o ZIP, extraia todos os arquivos e execute Configurar.cmd." --prerelease --repo ${{ github.repository }}
+            gh release delete beta-latest --cleanup-tag --yes --repo ${{ github.repository }}
+          } elseif (git ls-remote --tags origin refs/tags/beta-latest) {
+            git push origin :refs/tags/beta-latest
+          }
+
+          git tag -f latest ${{ github.sha }}
+          git push origin refs/tags/latest --force
+
+          if (gh release view latest --repo ${{ github.repository }} 2>$null) {
+            gh release upload latest Nexo-MTR-Windows-x64.zip --clobber --repo ${{ github.repository }}
+            gh release edit latest --title "Nexo MTR para Windows" --notes "Versão oficial atual do Nexo MTR para Windows 64 bits. Baixe o ZIP, extraia todos os arquivos e execute Configurar.cmd." --latest --repo ${{ github.repository }}
           } else {
-            gh release create beta-latest Nexo-MTR-Windows-x64.zip --title "Nexo MTR para Windows — beta atual" --notes "Versão portátil automática do Nexo MTR para Windows 64 bits. Baixe o ZIP, extraia todos os arquivos e execute Configurar.cmd." --prerelease --repo ${{ github.repository }}
+            gh release create latest Nexo-MTR-Windows-x64.zip --title "Nexo MTR para Windows" --notes "Versão oficial atual do Nexo MTR para Windows 64 bits. Baixe o ZIP, extraia todos os arquivos e execute Configurar.cmd." --latest --repo ${{ github.repository }}
           }
