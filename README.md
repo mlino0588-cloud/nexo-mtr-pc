@@ -12,7 +12,7 @@ Você precisa baixar apenas **um arquivo**:
 4. no celular, abra Ajustes → Conectar meu PC e gere um código;
 5. na tela **Nexo MTR**, digite o código e clique em **CONECTAR ESTE PC**.
 
-Se fechar a janela, abra novamente pelo atalho **Nexo MTR** no Menu Iniciar ou na Área de Trabalho. Na aba **APLICATIVOS**, você pode adicionar os arquivos executáveis autorizados, remover itens e salvar a lista.
+Se fechar a janela, abra novamente pelo atalho **Nexo MTR** no Menu Iniciar ou na Área de Trabalho. O atalho abre diretamente o aplicativo gráfico, sem janela de CMD. Na aba **APLICATIVOS**, você pode adicionar os arquivos executáveis autorizados, remover itens e salvar a lista.
 
 O instalador coloca os componentes internos na pasta correta, protege a conexão e configura a inicialização automática. Você não precisa baixar, mover ou executar os arquivos internos separadamente. Depois da primeira conexão, o Nexo MTR fica em segundo plano e pode ser aberto pelo ícone na área de notificação do Windows.
 

@@ -10,7 +10,7 @@ if(-not $created) { exit 0 }
 
 $root = Join-Path $env:APPDATA 'NexoMTR'
 $pidPath = Join-Path $root 'tray.pid'
-$openUi = Join-Path $PSScriptRoot 'open-ui.vbs'
+$openUi = Join-Path $PSScriptRoot 'Nexo-MTR-App.exe'
 $iconPath = Join-Path $PSScriptRoot 'nexo-flower.ico'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 [IO.File]::WriteAllText($pidPath,[string]$PID)
@@ -31,7 +31,7 @@ $menu.Items.Add('-') | Out-Null
 $exitItem = $menu.Items.Add('Sair')
 
 $open = {
-  Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $openUi + '"')
+  Start-Process -FilePath $openUi
 }
 $openItem.Add_Click($open)
 $notify.Add_DoubleClick($open)

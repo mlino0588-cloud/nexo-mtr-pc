@@ -1,5 +1,5 @@
 #define MyAppName "Nexo MTR"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "Nexo"
 #define MyAppExeName "nexo-mtr.exe"
 
@@ -19,28 +19,35 @@ WizardStyle=modern
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayIcon={app}\Nexo-MTR-App.exe
 SetupLogging=yes
 CloseApplications=yes
 RestartApplications=no
 
 [Files]
 Source: "..\bin\nexo-mtr.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\Nexo-MTR-App.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\nexo-update.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\setup.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\nexo-flower.jpg"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\nexo-flower.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\tray.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\stop.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\open-ui.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\start.vbs"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+Type: files; Name: "{app}\Configurar.cmd"
+Type: files; Name: "{app}\Iniciar.cmd"
+Type: files; Name: "{app}\open-ui.vbs"
+Type: files; Name: "{autoprograms}\Configurar Nexo MTR.lnk"
+Type: files; Name: "{autodesktop}\Configurar Nexo MTR.lnk"
+
 [Icons]
-Name: "{autoprograms}\Nexo MTR"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\open-ui.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\nexo-flower.ico"
-Name: "{autodesktop}\Nexo MTR"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\open-ui.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\nexo-flower.ico"
+Name: "{autoprograms}\Nexo MTR"; Filename: "{app}\Nexo-MTR-App.exe"; WorkingDir: "{app}"; IconFilename: "{app}\nexo-flower.ico"
+Name: "{autodesktop}\Nexo MTR"; Filename: "{app}\Nexo-MTR-App.exe"; WorkingDir: "{app}"; IconFilename: "{app}\nexo-flower.ico"
 
 [Run]
-Filename: "{sys}\wscript.exe"; Parameters: """{app}\open-ui.vbs"" fresh"; WorkingDir: "{app}"; Description: "Abrir o Nexo MTR"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Nexo-MTR-App.exe"; Parameters: "fresh"; WorkingDir: "{app}"; Description: "Abrir o Nexo MTR"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\stop.ps1"""; Flags: runhidden; RunOnceId: "StopNexoMTR"
