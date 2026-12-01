@@ -8,99 +8,22 @@ $ErrorActionPreference = 'Stop'
 $Server = 'https://nexo-mtr-mobile.vercel.app'
 $root = Split-Path $ConfigPath
 $exe = Join-Path $PSScriptRoot 'nexo-mtr.exe'
+$logoPath = Join-Path $PSScriptRoot 'nexo-flower.jpg'
 $script:appList = New-Object System.Collections.ArrayList
 $script:agentToken = ''
+$nl = [Environment]::NewLine
 
-$form = New-Object Windows.Forms.Form
-$form.Text = 'Nexo MTR - Conectar e configurar'
-$form.Size = New-Object Drawing.Size(660,700)
-$form.StartPosition = 'CenterScreen'
-$form.BackColor = [Drawing.Color]::FromArgb(16,16,16)
-$form.ForeColor = [Drawing.Color]::White
-$form.Font = New-Object Drawing.Font('Segoe UI',10)
-$form.MaximizeBox = $false
-
-$tabs = New-Object Windows.Forms.TabControl
-$tabs.Dock = 'Fill'
-$form.Controls.Add($tabs)
-
-function Page($name) {
-  $page = New-Object Windows.Forms.TabPage
-  $page.Text = $name
-  $page.BackColor = $form.BackColor
-  $page.ForeColor = $form.ForeColor
-  $tabs.TabPages.Add($page)
-  return $page
-}
-
-function LabelAt($parent,$text,$x,$y,$width=560,$height=42) {
-  $label = New-Object Windows.Forms.Label
-  $label.Text = $text
-  $label.Location = New-Object Drawing.Point($x,$y)
-  $label.Size = New-Object Drawing.Size($width,$height)
-  $parent.Controls.Add($label)
-  return $label
-}
-
-function ButtonAt($parent,$text,$x,$y,$width,$action) {
-  $button = New-Object Windows.Forms.Button
-  $button.Text = $text
-  $button.Location = New-Object Drawing.Point($x,$y)
-  $button.Size = New-Object Drawing.Size($width,38)
-  $button.ForeColor = [Drawing.Color]::Black
-  $button.Add_Click($action)
-  $parent.Controls.Add($button)
-  return $button
-}
-
-$connection = Page 'CONECTAR CELULAR'
-$apps = Page 'APLICATIVOS'
-$diagnostics = Page 'DIAGNOSTICO / WoL'
-
-LabelAt $connection 'NEXO MTR  /  CONECTAR ESTE PC' 22 22 | Out-Null
-LabelAt $connection 'No celular, entre na sua conta e abra Ajustes > Conectar meu PC.' 22 65 | Out-Null
-LabelAt $connection 'COLE OU DIGITE AQUI O CODIGO DE 10 CARACTERES:' 22 125 | Out-Null
-
-$code = New-Object Windows.Forms.TextBox
-$code.Location = New-Object Drawing.Point(22,165)
-$code.Size = New-Object Drawing.Size(560,46)
-$code.Font = New-Object Drawing.Font('Consolas',18,[Drawing.FontStyle]::Bold)
-$code.CharacterCasing = 'Upper'
-$code.MaxLength = 14
-$code.TextAlign = 'Center'
-$connection.Controls.Add($code)
-
-$shutdown = New-Object Windows.Forms.CheckBox
-$shutdown.Text = 'Permitir desligamento remoto com 45 s para cancelar'
-$shutdown.Location = New-Object Drawing.Point(22,245)
-$shutdown.Width = 560
-$shutdown.Checked = $true
-$connection.Controls.Add($shutdown)
-
-$screen = New-Object Windows.Forms.CheckBox
-$screen.Text = 'Permitir print pontual da tela (opcional)'
-$screen.Location = New-Object Drawing.Point(22,280)
-$screen.Width = 560
-$connection.Controls.Add($screen)
-
-$status = New-Object Windows.Forms.Label
-$status.Location = New-Object Drawing.Point(22,405)
-$status.Size = New-Object Drawing.Size(560,95)
-$status.ForeColor = [Drawing.Color]::FromArgb(215,215,215)
-$connection.Controls.Add($status)
-
+function Color($r,$g,$b) { return [Drawing.Color]::FromArgb($r,$g,$b) }
 function ProtectToken($value) {
   $bytes = [Text.Encoding]::UTF8.GetBytes($value)
   $protected = [Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
   return 'dpapi:' + [Convert]::ToBase64String($protected)
 }
-
 function UnprotectToken($value) {
   if(-not $value.StartsWith('dpapi:')) { return $value }
   $protected = [Convert]::FromBase64String($value.Substring(6))
   return [Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect($protected,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser))
 }
-
 function PreparePrivateFolder {
   New-Item -ItemType Directory -Force -Path $root | Out-Null
   $acl = New-Object Security.AccessControl.DirectorySecurity
@@ -110,9 +33,8 @@ function PreparePrivateFolder {
   $acl.AddAccessRule($rule)
   Set-Acl -Path $root -AclObject $acl
 }
-
 function SaveConfig {
-  if($script:agentToken.Length -lt 32) { throw 'Conecte o PC usando o codigo do celular primeiro.' }
+  if($script:agentToken.Length -lt 32) { throw 'Conecte este PC ao celular primeiro.' }
   PreparePrivateFolder
   $config = @{
     server = $Server
@@ -125,32 +47,145 @@ function SaveConfig {
   $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
   New-ItemProperty -Path $run -Name 'Nexo MTR' -Value ('"' + $exe + '" --config "' + $ConfigPath + '"') -PropertyType String -Force | Out-Null
 }
-
 function StartAgent {
   Get-Process -Name 'nexo-mtr' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process
   Start-Process -FilePath $exe -ArgumentList ('--config "' + $ConfigPath + '"')
 }
-
 function RefreshApps {
-  $grid.Items.Clear()
-  foreach($app in $script:appList) { [void]$grid.Items.Add($app.name + ' | ' + $app.path) }
+  $appGrid.Items.Clear()
+  foreach($item in $script:appList) { [void]$appGrid.Items.Add($item.name + '  |  ' + $item.path) }
 }
-
 function LoadConfig($config) {
   $script:agentToken = UnprotectToken $config.token
   $shutdown.Checked = [bool]$config.allowShutdown
   $screen.Checked = [bool]$config.allowScreenshot
   $script:appList.Clear()
-  foreach($app in $config.apps) { [void]$script:appList.Add($app) }
+  foreach($item in $config.apps) { [void]$script:appList.Add($item) }
   RefreshApps
 }
 
-$connectButton = ButtonAt $connection 'CONECTAR ESTE PC' 22 330 270 {
+$form = New-Object Windows.Forms.Form
+$form.Text = 'Nexo MTR'
+$form.Size = New-Object Drawing.Size(780,680)
+$form.StartPosition = 'CenterScreen'
+$form.BackColor = Color 9 9 11
+$form.ForeColor = Color 245 245 245
+$form.Font = New-Object Drawing.Font('Segoe UI',10)
+$form.FormBorderStyle = 'FixedSingle'
+$form.MaximizeBox = $false
+
+$header = New-Object Windows.Forms.Panel
+$header.Location = New-Object Drawing.Point(0,0)
+$header.Size = New-Object Drawing.Size(780,100)
+$header.BackColor = Color 15 15 18
+$form.Controls.Add($header)
+
+if(Test-Path $logoPath) {
+  $logo = New-Object Windows.Forms.PictureBox
+  $logo.Location = New-Object Drawing.Point(26,18)
+  $logo.Size = New-Object Drawing.Size(64,64)
+  $logo.SizeMode = 'Zoom'
+  $logo.Image = [Drawing.Image]::FromFile($logoPath)
+  $header.Controls.Add($logo)
+}
+
+$title = New-Object Windows.Forms.Label
+$title.Text = 'NEXO MTR'
+$title.Location = New-Object Drawing.Point(108,22)
+$title.Size = New-Object Drawing.Size(300,34)
+$title.Font = New-Object Drawing.Font('Segoe UI Semibold',20)
+$header.Controls.Add($title)
+
+$subtitle = New-Object Windows.Forms.Label
+$subtitle.Text = 'Seu PC. Na sua mao.'
+$subtitle.Location = New-Object Drawing.Point(110,58)
+$subtitle.Size = New-Object Drawing.Size(300,24)
+$subtitle.ForeColor = Color 155 155 160
+$header.Controls.Add($subtitle)
+
+$globalStatus = New-Object Windows.Forms.Label
+$globalStatus.Text = 'AGUARDANDO CONEXAO'
+$globalStatus.Location = New-Object Drawing.Point(500,36)
+$globalStatus.Size = New-Object Drawing.Size(230,28)
+$globalStatus.TextAlign = 'MiddleRight'
+$globalStatus.ForeColor = Color 170 170 175
+$header.Controls.Add($globalStatus)
+
+$tabs = New-Object Windows.Forms.TabControl
+$tabs.Location = New-Object Drawing.Point(20,118)
+$tabs.Size = New-Object Drawing.Size(730,500)
+$tabs.Font = New-Object Drawing.Font('Segoe UI Semibold',10)
+$form.Controls.Add($tabs)
+
+function NewPage($name) {
+  $page = New-Object Windows.Forms.TabPage
+  $page.Text = $name
+  $page.BackColor = Color 15 15 18
+  $page.ForeColor = Color 245 245 245
+  $page.Padding = New-Object Windows.Forms.Padding(20)
+  $tabs.TabPages.Add($page)
+  return $page
+}
+function AddLabel($parent,$text,$x,$y,$width=650,$height=32,$size=10,$color=$null) {
+  $label = New-Object Windows.Forms.Label
+  $label.Text = $text
+  $label.Location = New-Object Drawing.Point($x,$y)
+  $label.Size = New-Object Drawing.Size($width,$height)
+  $label.Font = New-Object Drawing.Font('Segoe UI',$size)
+  if($color) { $label.ForeColor = $color }
+  $parent.Controls.Add($label)
+  return $label
+}
+function AddButton($parent,$text,$x,$y,$width,$action) {
+  $button = New-Object Windows.Forms.Button
+  $button.Text = $text
+  $button.Location = New-Object Drawing.Point($x,$y)
+  $button.Size = New-Object Drawing.Size($width,42)
+  $button.FlatStyle = 'Flat'
+  $button.BackColor = Color 238 238 238
+  $button.ForeColor = Color 15 15 15
+  $button.Add_Click($action)
+  $parent.Controls.Add($button)
+  return $button
+}
+
+$connectPage = NewPage 'CONECTAR CELULAR'
+$appsPage = NewPage 'APLICATIVOS'
+$systemPage = NewPage 'SISTEMA'
+
+AddLabel $connectPage 'Conecte este computador ao seu celular' 24 24 650 36 18 | Out-Null
+AddLabel $connectPage 'No celular, entre na sua conta e abra Ajustes > Conectar meu PC.' 24 70 650 28 10 (Color 170 170 175) | Out-Null
+AddLabel $connectPage 'CODIGO DE 10 CARACTERES' 24 124 650 24 9 (Color 180 180 185) | Out-Null
+
+$code = New-Object Windows.Forms.TextBox
+$code.Location = New-Object Drawing.Point(24,152)
+$code.Size = New-Object Drawing.Size(650,50)
+$code.Font = New-Object Drawing.Font('Consolas',20,[Drawing.FontStyle]::Bold)
+$code.CharacterCasing = 'Upper'
+$code.MaxLength = 14
+$code.TextAlign = 'Center'
+$connectPage.Controls.Add($code)
+
+$shutdown = New-Object Windows.Forms.CheckBox
+$shutdown.Text = 'Permitir desligamento remoto com 45 segundos para cancelar'
+$shutdown.Location = New-Object Drawing.Point(24,230)
+$shutdown.Size = New-Object Drawing.Size(650,28)
+$shutdown.Checked = $true
+$connectPage.Controls.Add($shutdown)
+
+$screen = New-Object Windows.Forms.CheckBox
+$screen.Text = 'Permitir captura pontual da tela'
+$screen.Location = New-Object Drawing.Point(24,265)
+$screen.Size = New-Object Drawing.Size(650,28)
+$connectPage.Controls.Add($screen)
+
+$connectStatus = AddLabel $connectPage 'Digite o codigo mostrado no celular.' 24 365 650 60 10 (Color 190 190 195)
+$connectButton = AddButton $connectPage 'CONECTAR ESTE PC' 24 315 315 {
   try {
     $normalized = ($code.Text.ToUpper() -replace '[^A-Z0-9]','')
     if($normalized.Length -ne 10) { throw 'Digite o codigo de 10 caracteres mostrado no celular.' }
     $connectButton.Enabled = $false
-    $status.Text = 'Conectando com seguranca...'
+    $connectStatus.Text = 'Conectando com seguranca...'
     [Windows.Forms.Application]::DoEvents()
     $body = @{ code = $normalized } | ConvertTo-Json
     $result = Invoke-RestMethod -Uri ($Server + '/api/claim') -Method Post -Headers @{ 'X-MTR-Installer' = '1' } -ContentType 'application/json' -Body $body -TimeoutSec 30
@@ -158,116 +193,107 @@ $connectButton = ButtonAt $connection 'CONECTAR ESTE PC' 22 330 270 {
     SaveConfig
     StartAgent
     $code.Clear()
-    $status.Text = "Tudo pronto. O Nexo MTR esta conectado e vai iniciar sozinho com o Windows.`r`nVoce ja pode fechar esta janela e usar o celular."
+    $globalStatus.Text = 'CONECTADO'
+    $globalStatus.ForeColor = Color 120 220 160
+    $connectStatus.Text = 'Tudo pronto. O Nexo MTR vai iniciar sozinho com o Windows.'
   } catch {
     $message = $_.Exception.Message
     if($_.ErrorDetails.Message) {
       try { $message = ($_.ErrorDetails.Message | ConvertFrom-Json).error } catch {}
     }
-    $status.Text = 'Nao foi possivel conectar: ' + $message
+    $connectStatus.Text = 'Nao foi possivel conectar: ' + $message
   } finally {
     $connectButton.Enabled = $true
   }
 }
-
-ButtonAt $connection 'Salvar permissoes' 312 330 270 {
+AddButton $connectPage 'SALVAR PERMISSOES' 359 315 315 {
   try {
     SaveConfig
     StartAgent
-    $status.Text = 'Permissoes salvas. O agente foi reiniciado.'
-  } catch {
-    [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nexo MTR')
-  }
+    $connectStatus.Text = 'Permissoes salvas.'
+  } catch { $connectStatus.Text = $_.Exception.Message }
 } | Out-Null
 
-LabelAt $apps 'Escolha os aplicativos .exe que poderao ser abertos pelo celular. Nao existe comando remoto de terminal.' 22 22 560 42 | Out-Null
-$grid = New-Object Windows.Forms.ListBox
-$grid.Location = New-Object Drawing.Point(22,80)
-$grid.Size = New-Object Drawing.Size(560,330)
-$apps.Controls.Add($grid)
+AddLabel $appsPage 'Aplicativos autorizados' 24 24 650 36 18 | Out-Null
+AddLabel $appsPage 'Adicione somente arquivos .exe que voce conhece. Eles aparecerao no celular.' 24 68 650 28 10 (Color 170 170 175) | Out-Null
+$appGrid = New-Object Windows.Forms.ListBox
+$appGrid.Location = New-Object Drawing.Point(24,110)
+$appGrid.Size = New-Object Drawing.Size(650,230)
+$appGrid.BackColor = Color 24 24 28
+$appGrid.ForeColor = Color 245 245 245
+$appGrid.BorderStyle = 'FixedSingle'
+$appsPage.Controls.Add($appGrid)
 
-ButtonAt $apps 'ADICIONAR APLICATIVO (.EXE)' 22 430 270 {
+AddButton $appsPage 'ADICIONAR APLICATIVO' 24 360 205 {
   if($script:appList.Count -ge 24) { return }
   $picker = New-Object Windows.Forms.OpenFileDialog
-  $picker.Filter = 'Aplicativos Windows|*.exe'
+  $picker.Filter = 'Aplicativos Windows (*.exe)|*.exe'
   if($picker.ShowDialog() -eq 'OK') {
-    $app = [pscustomobject]@{
+    $item = [pscustomobject]@{
       id = [guid]::NewGuid().ToString('N')
       name = [IO.Path]::GetFileNameWithoutExtension($picker.FileName)
       path = $picker.FileName
     }
-    [void]$script:appList.Add($app)
+    [void]$script:appList.Add($item)
     RefreshApps
   }
 } | Out-Null
-
-ButtonAt $apps 'REMOVER SELECIONADO' 312 430 270 {
-  if($grid.SelectedIndex -ge 0) {
-    $script:appList.RemoveAt($grid.SelectedIndex)
+AddButton $appsPage 'REMOVER' 245 360 150 {
+  if($appGrid.SelectedIndex -ge 0) {
+    $script:appList.RemoveAt($appGrid.SelectedIndex)
     RefreshApps
   }
 } | Out-Null
-
-ButtonAt $apps 'SALVAR LISTA DE APLICATIVOS' 22 480 560 {
+AddButton $appsPage 'SALVAR LISTA' 411 360 263 {
   try {
     SaveConfig
     StartAgent
-    [Windows.Forms.MessageBox]::Show('Aplicativos salvos.','Nexo MTR')
-  } catch {
-    [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nexo MTR')
-  }
+    [Windows.Forms.MessageBox]::Show('Lista salva. Os aplicativos aparecerao no celular.','Nexo MTR')
+  } catch { [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nexo MTR') }
 } | Out-Null
 
-LabelAt $apps 'Fechar envia um pedido normal somente ao processo iniciado pelo Nexo. Trabalho nao salvo pode pedir confirmacao no PC.' 22 535 560 58 | Out-Null
-
+AddLabel $systemPage 'Sistema' 24 24 650 36 18 | Out-Null
+AddLabel $systemPage 'O agente funciona em segundo plano e inicia com o Windows depois da conexao.' 24 68 650 44 10 (Color 170 170 175) | Out-Null
 $report = New-Object Windows.Forms.TextBox
 $report.Multiline = $true
 $report.ReadOnly = $true
 $report.ScrollBars = 'Vertical'
-$report.Location = New-Object Drawing.Point(22,70)
-$report.Size = New-Object Drawing.Size(560,430)
-$diagnostics.Controls.Add($report)
-
-$checklist = @'
-WAKE-ON-LAN E OPCIONAL
-
-O restante do Nexo MTR funciona sem WoL. Para ligar o PC completamente desligado, voce precisa de um relay sempre ligado na mesma rede.
-
-BIOS/UEFI: procure Wake on LAN, Power On By PCI-E ou PME. ErP pode cortar a energia da placa de rede.
-Windows: Gerenciador de Dispositivos > Rede > Ethernet > Propriedades. Ative Wake on Magic Packet quando existir.
-Nao abra UDP 7/9 diretamente na internet.
-
-Uso de RAM desta janela e do PowerShell nao representa o agente em repouso. Feche a configuracao depois de concluir.
-'@
-$report.Text = $checklist
-
-ButtonAt $diagnostics 'Verificar agora' 22 22 180 {
+$report.Location = New-Object Drawing.Point(24,125)
+$report.Size = New-Object Drawing.Size(650,220)
+$report.BackColor = Color 24 24 28
+$report.ForeColor = Color 220 220 225
+$report.Text = 'NEXO MTR' + $nl + $nl + 'Conexao: aguardando' + $nl + 'Inicializacao automatica: configurada depois do pareamento' + $nl + 'Limite do agente: 48 MB' + $nl + 'Wake-on-LAN: opcional e depende de um relay na rede do PC'
+$systemPage.Controls.Add($report)
+AddButton $systemPage 'VERIFICAR WINDOWS E WAKE-ON-LAN' 24 365 650 {
   try {
-    $output = "`r`n`r`nESTADO ATUAL (somente leitura)`r`n"
+    $output = $nl + $nl + 'ESTADO ATUAL' + $nl
     $output += (& powercfg /a | Out-String)
-    $output += "`r`nAdaptadores autorizados a despertar:`r`n"
+    $output += $nl + 'Adaptadores autorizados a despertar:' + $nl
     $output += (& powercfg /devicequery wake_armed | Out-String)
-    $output += "`r`nConfiguracao dos adaptadores:`r`n"
-    $output += (Get-NetAdapterPowerManagement -ErrorAction SilentlyContinue | Format-List Name,WakeOnMagicPacket,WakeOnPattern | Out-String)
-    $report.Text = $checklist + $output
-  } catch {
-    $report.Text = $checklist + "`r`nNao foi possivel ler: " + $_.Exception.Message
-  }
+    $report.Text += $output
+  } catch { $report.Text += $nl + 'Nao foi possivel verificar: ' + $_.Exception.Message }
 } | Out-Null
 
 if(Test-Path $ConfigPath) {
   try {
     LoadConfig (Get-Content -Raw $ConfigPath | ConvertFrom-Json)
-    $status.Text = 'Este PC ja esta configurado. Gere outro codigo somente para reconectar.'
+    $globalStatus.Text = 'CONECTADO'
+    $globalStatus.ForeColor = Color 120 220 160
+    $connectStatus.Text = 'Este PC ja esta conectado. Gere outro codigo somente para reconectar.'
+    $report.Text = $report.Text -replace 'Conexao: aguardando','Conexao: configurada'
   } catch {
-    $status.Text = 'A configuracao anterior esta invalida. Gere um novo codigo no celular.'
+    $globalStatus.Text = 'PRECISA RECONECTAR'
+    $connectStatus.Text = 'A configuracao anterior nao e valida. Gere um novo codigo no celular.'
   }
 }
 
 $form.AcceptButton = $connectButton
 $form.Add_Shown({
   $form.Activate()
-  $tabs.SelectedTab = $connection
+  $tabs.SelectedTab = $connectPage
   $code.Focus()
+})
+$form.Add_FormClosed({
+  if($logo -and $logo.Image) { $logo.Image.Dispose() }
 })
 [void]$form.ShowDialog()

@@ -1,5 +1,5 @@
 #define MyAppName "Nexo MTR"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "Nexo"
 #define MyAppExeName "nexo-mtr.exe"
 
@@ -28,12 +28,13 @@ RestartApplications=no
 Source: "..\bin\nexo-mtr.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\nexo-update.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\setup.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\nexo-flower.jpg"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\Configurar.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\Iniciar.cmd"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Nexo MTR - Conectar celular"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\Nexo MTR - Conectar celular"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autoprograms}\Nexo MTR"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\Nexo MTR"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
 
 [Run]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; Description: "Abrir a tela para conectar o celular"; Flags: nowait postinstall skipifsilent
