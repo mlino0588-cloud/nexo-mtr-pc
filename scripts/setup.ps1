@@ -1,7 +1,8 @@
 param(
   [string]$ConfigPath = "$env:APPDATA\NexoMTR\config.json",
   [switch]$FreshInstall,
-  [switch]$SelfTest
+  [switch]$SelfTest,
+  [switch]$VisibleSelfTest
 )
 
 Add-Type -AssemblyName System.Windows.Forms
@@ -14,6 +15,7 @@ $root = Split-Path $ConfigPath
 $exe = Join-Path $PSScriptRoot 'nexo-mtr.exe'
 $launcher = Join-Path $PSScriptRoot 'start.vbs'
 $logoPath = Join-Path $PSScriptRoot 'nexo-flower.jpg'
+$iconPath = Join-Path $PSScriptRoot 'nexo-flower.ico'
 $script:appList = New-Object System.Collections.ArrayList
 $script:agentToken = ''
 $nl = [Environment]::NewLine
@@ -92,6 +94,8 @@ $form.ForeColor = Color 245 245 245
 $form.Font = New-Object Drawing.Font('Segoe UI',10)
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
+$form.ShowInTaskbar = $true
+if(Test-Path $iconPath) { $form.Icon = New-Object Drawing.Icon($iconPath) }
 
 $header = New-Object Windows.Forms.Panel
 $header.Location = New-Object Drawing.Point(0,0)
@@ -308,13 +312,30 @@ if(Test-Path $ConfigPath) {
 
 $form.AcceptButton = $connectButton
 $form.Add_Shown({
+  $form.WindowState = 'Normal'
+  $form.ShowInTaskbar = $true
+  $form.BringToFront()
   $form.Activate()
   $tabs.SelectedTab = $connectPage
   $code.Focus()
 })
 $form.Add_FormClosed({
   if($logo -and $logo.Image) { $logo.Image.Dispose() }
+  if($form.Icon) { $form.Icon.Dispose() }
 })
+if($VisibleSelfTest) {
+  $form.Show()
+  [Windows.Forms.Application]::DoEvents()
+  Start-Sleep -Milliseconds 350
+  [Windows.Forms.Application]::DoEvents()
+  if(-not $form.Visible) { throw 'UI visibility test: form is hidden' }
+  if($form.Handle -eq [IntPtr]::Zero) { throw 'UI visibility test: window handle missing' }
+  if(-not $form.ShowInTaskbar) { throw 'UI visibility test: taskbar icon disabled' }
+  Write-Output 'Nexo MTR visible window self-test passed'
+  $form.Close()
+  $form.Dispose()
+  exit 0
+}
 if($SelfTest) {
   if($tabs.TabPages.Count -ne 3) { throw 'UI self-test: expected 3 tabs' }
   if(-not (Test-Path $logoPath)) { throw 'UI self-test: logo missing' }

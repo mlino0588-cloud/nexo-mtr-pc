@@ -1,5 +1,5 @@
 #define MyAppName "Nexo MTR"
-#define MyAppVersion "1.1.1"
+#define MyAppVersion "1.1.2"
 #define MyAppPublisher "Nexo"
 #define MyAppExeName "nexo-mtr.exe"
 
