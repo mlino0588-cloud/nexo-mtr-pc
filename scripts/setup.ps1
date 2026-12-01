@@ -1,4 +1,7 @@
-param([string]$ConfigPath = "$env:APPDATA\NexoMTR\config.json")
+param(
+  [string]$ConfigPath = "$env:APPDATA\NexoMTR\config.json",
+  [switch]$FreshInstall
+)
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -12,6 +15,19 @@ $logoPath = Join-Path $PSScriptRoot 'nexo-flower.jpg'
 $script:appList = New-Object System.Collections.ArrayList
 $script:agentToken = ''
 $nl = [Environment]::NewLine
+
+if($FreshInstall -and (Test-Path $ConfigPath)) {
+  try {
+    $previous = Get-Content -Raw $ConfigPath | ConvertFrom-Json
+    if($previous.uiVersion -ne 2) {
+      $backup = Join-Path $root 'config-anterior.json'
+      Move-Item -Force $ConfigPath $backup
+    }
+  } catch {
+    $backup = Join-Path $root 'config-anterior.json'
+    Move-Item -Force $ConfigPath $backup
+  }
+}
 
 function Color($r,$g,$b) { return [Drawing.Color]::FromArgb($r,$g,$b) }
 function ProtectToken($value) {
@@ -37,6 +53,7 @@ function SaveConfig {
   if($script:agentToken.Length -lt 32) { throw 'Conecte este PC ao celular primeiro.' }
   PreparePrivateFolder
   $config = @{
+    uiVersion = 2
     server = $Server
     token = ProtectToken $script:agentToken
     allowShutdown = $shutdown.Checked
