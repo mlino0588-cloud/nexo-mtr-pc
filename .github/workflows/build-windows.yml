@@ -36,21 +36,26 @@ jobs:
       - name: Validate Windows setup script
         shell: pwsh
         run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path "scripts\setup.ps1"),
-            [ref]$tokens,
-            [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List | Out-String | Write-Error
-            throw "PowerShell setup validation failed"
+          foreach ($script in Get-ChildItem "scripts\*.ps1") {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $script.FullName,
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-List | Out-String | Write-Error
+              throw "PowerShell validation failed: $($script.Name)"
+            }
           }
 
       - name: Build Nexo MTR components
         shell: pwsh
-        run: ./scripts/build.ps1
+        run: |
+          ./scripts/build.ps1
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "bin\setup.ps1" -SelfTest
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "bin\tray.ps1" -SelfTest
 
       - name: Install installer compiler
         shell: pwsh
@@ -63,6 +68,25 @@ jobs:
           if (!(Test-Path "dist\Nexo-MTR-Setup.exe")) {
             throw "Installer was not created"
           }
+
+      - name: Smoke test installer and graphical UI
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "NexoMTR-Smoke"
+          $arguments = @(
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            "/DIR=$target"
+          )
+          $process = Start-Process "dist\Nexo-MTR-Setup.exe" -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          foreach ($file in @("nexo-mtr.exe","setup.ps1","tray.ps1","open-ui.vbs","start.vbs","nexo-flower.ico")) {
+            if (!(Test-Path (Join-Path $target $file))) { throw "Missing installed file: $file" }
+          }
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $target "setup.ps1") -SelfTest
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $target "tray.ps1") -SelfTest
+          & (Join-Path $target "unins000.exe") /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
       - name: Save installer artifact
         uses: actions/upload-artifact@v4

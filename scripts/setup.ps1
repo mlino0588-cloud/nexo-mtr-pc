@@ -1,6 +1,7 @@
 param(
   [string]$ConfigPath = "$env:APPDATA\NexoMTR\config.json",
-  [switch]$FreshInstall
+  [switch]$FreshInstall,
+  [switch]$SelfTest
 )
 
 Add-Type -AssemblyName System.Windows.Forms
@@ -11,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $Server = 'https://nexo-mtr-mobile.vercel.app'
 $root = Split-Path $ConfigPath
 $exe = Join-Path $PSScriptRoot 'nexo-mtr.exe'
+$launcher = Join-Path $PSScriptRoot 'start.vbs'
 $logoPath = Join-Path $PSScriptRoot 'nexo-flower.jpg'
 $script:appList = New-Object System.Collections.ArrayList
 $script:agentToken = ''
@@ -62,11 +64,11 @@ function SaveConfig {
   }
   [IO.File]::WriteAllText($ConfigPath,($config | ConvertTo-Json -Depth 5),(New-Object Text.UTF8Encoding($false)))
   $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-  New-ItemProperty -Path $run -Name 'Nexo MTR' -Value ('"' + $exe + '" --config "' + $ConfigPath + '"') -PropertyType String -Force | Out-Null
+  New-ItemProperty -Path $run -Name 'Nexo MTR' -Value ('wscript.exe "' + $launcher + '"') -PropertyType String -Force | Out-Null
 }
 function StartAgent {
   Get-Process -Name 'nexo-mtr' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process
-  Start-Process -FilePath $exe -ArgumentList ('--config "' + $ConfigPath + '"')
+  Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $launcher + '"')
 }
 function RefreshApps {
   $appGrid.Items.Clear()
@@ -313,4 +315,13 @@ $form.Add_Shown({
 $form.Add_FormClosed({
   if($logo -and $logo.Image) { $logo.Image.Dispose() }
 })
+if($SelfTest) {
+  if($tabs.TabPages.Count -ne 3) { throw 'UI self-test: expected 3 tabs' }
+  if(-not (Test-Path $logoPath)) { throw 'UI self-test: logo missing' }
+  if(-not (Test-Path $launcher)) { throw 'UI self-test: launcher missing' }
+  if($connectButton.Text -ne 'CONECTAR ESTE PC') { throw 'UI self-test: connect button missing' }
+  Write-Output 'Nexo MTR Windows UI self-test passed'
+  $form.Dispose()
+  exit 0
+}
 [void]$form.ShowDialog()

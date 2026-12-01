@@ -5,5 +5,19 @@ go build -trimpath -ldflags '-s -w -H=windowsgui' -o bin/nexo-mtr.exe ./cmd/agen
 if($LASTEXITCODE -ne 0){throw 'Build failed'}
 go build -trimpath -ldflags '-s -w' -o bin/nexo-update.exe ./cmd/update
 if($LASTEXITCODE -ne 0){throw 'Updater build failed'}
-Copy-Item scripts/setup.ps1,scripts/Configurar.cmd,scripts/Iniciar.cmd,assets/nexo-flower.jpg bin/
+Copy-Item scripts/setup.ps1,scripts/tray.ps1,scripts/stop.ps1,scripts/open-ui.vbs,scripts/start.vbs,assets/nexo-flower.jpg bin/
+Add-Type -AssemblyName System.Drawing
+$source = [Drawing.Image]::FromFile((Resolve-Path 'assets/nexo-flower.jpg'))
+$canvas = New-Object Drawing.Bitmap 64,64
+$graphics = [Drawing.Graphics]::FromImage($canvas)
+$graphics.DrawImage($source,0,0,64,64)
+$handle = $canvas.GetHicon()
+$icon = [Drawing.Icon]::FromHandle($handle)
+$stream = [IO.File]::Open('bin/nexo-flower.ico',[IO.FileMode]::Create)
+try { $icon.Save($stream) } finally {
+  $stream.Dispose()
+  $graphics.Dispose()
+  $canvas.Dispose()
+  $source.Dispose()
+}
 Write-Host 'Versao portatil em bin/. Configuracao privada fica em %APPDATA%\NexoMTR.'

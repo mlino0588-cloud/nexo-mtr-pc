@@ -9,7 +9,8 @@ import (
 
 func TestRoundtrip(t *testing.T) {
 	f := 12.0
-	p := Payload{Metrics: Metrics{At: 1700000000, Uptime: 100, Total: 16000000, Used: 8000000, CPU: &f, Hardware: "Test CPU", Apps: []App{{ID: "test", Name: "App"}}}, Events: []Event{{ID: "e", At: 42, Kind: "test"}}}
+	temp, power, total := 61.0, 92.5, 8.0*1024*1024*1024
+	p := Payload{Metrics: Metrics{At: 1700000000, Uptime: 100, Total: 16000000, Used: 8000000, CPU: &f, GPUTemp: &temp, GPUPower: &power, VRAMTotal: &total, Hardware: "Test CPU", Apps: []App{{ID: "test", Name: "App"}}}, Events: []Event{{ID: "e", At: 42, Kind: "test"}}}
 	b, e := Encode(Report, p)
 	if e != nil {
 		t.Fatal(e)

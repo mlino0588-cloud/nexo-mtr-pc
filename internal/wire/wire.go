@@ -35,6 +35,11 @@ type Metrics struct {
 	CPU      *float64 `json:"cpu"`
 	GPU      *float64 `json:"gpu"`
 	VRAM     *float64 `json:"vram"`
+	CPUTemp   *float64 `json:"cpuTemp,omitempty"`
+	GPUTemp   *float64 `json:"gpuTemp,omitempty"`
+	CPUPower  *float64 `json:"cpuPower,omitempty"`
+	GPUPower  *float64 `json:"gpuPower,omitempty"`
+	VRAMTotal *float64 `json:"vramTotal,omitempty"`
 	Hardware string   `json:"hardware"`
 	Apps     []App    `json:"apps"`
 }
@@ -58,10 +63,15 @@ type Cmd struct {
 // Report payload: 56 bytes of fixed-width metrics + length-delimited JSON metadata.
 // All numbers are big endian. A NaN float means unsupported/unavailable.
 type reportMeta struct {
-	Hardware string  `json:"hardware"`
-	Apps     []App   `json:"apps"`
-	Events   []Event `json:"events,omitempty"`
-	Result   *Result `json:"result,omitempty"`
+	Hardware  string   `json:"hardware"`
+	Apps      []App    `json:"apps"`
+	CPUTemp   *float64 `json:"cpuTemp,omitempty"`
+	GPUTemp   *float64 `json:"gpuTemp,omitempty"`
+	CPUPower  *float64 `json:"cpuPower,omitempty"`
+	GPUPower  *float64 `json:"gpuPower,omitempty"`
+	VRAMTotal *float64 `json:"vramTotal,omitempty"`
+	Events    []Event  `json:"events,omitempty"`
+	Result    *Result  `json:"result,omitempty"`
 }
 
 func Encode(kind byte, v any) ([]byte, error) {
@@ -84,7 +94,13 @@ func Encode(kind byte, v any) ([]byte, error) {
 			}
 			binary.BigEndian.PutUint64(b[32+i*8:], math.Float64bits(v))
 		}
-		meta, err := json.Marshal(reportMeta{m.Hardware, m.Apps, p.Events, p.Result})
+		meta, err := json.Marshal(reportMeta{
+			Hardware: m.Hardware, Apps: m.Apps,
+			CPUTemp: m.CPUTemp, GPUTemp: m.GPUTemp,
+			CPUPower: m.CPUPower, GPUPower: m.GPUPower,
+			VRAMTotal: m.VRAMTotal,
+			Events: p.Events, Result: p.Result,
+		})
 		e = err
 		b = append(b, meta...)
 	} else {
@@ -131,7 +147,14 @@ func Decode(r io.Reader, kind byte, v any) error {
 	if e := json.Unmarshal(b[56:], &meta); e != nil {
 		return e
 	}
-	m := Metrics{At: int64(binary.BigEndian.Uint64(b)), Uptime: binary.BigEndian.Uint64(b[8:]), Total: binary.BigEndian.Uint64(b[16:]), Used: binary.BigEndian.Uint64(b[24:]), Hardware: meta.Hardware, Apps: meta.Apps}
+	m := Metrics{
+		At: int64(binary.BigEndian.Uint64(b)), Uptime: binary.BigEndian.Uint64(b[8:]),
+		Total: binary.BigEndian.Uint64(b[16:]), Used: binary.BigEndian.Uint64(b[24:]),
+		CPUTemp: meta.CPUTemp, GPUTemp: meta.GPUTemp,
+		CPUPower: meta.CPUPower, GPUPower: meta.GPUPower,
+		VRAMTotal: meta.VRAMTotal,
+		Hardware: meta.Hardware, Apps: meta.Apps,
+	}
 	for i, x := range []**float64{&m.CPU, &m.GPU, &m.VRAM} {
 		v := math.Float64frombits(binary.BigEndian.Uint64(b[32+i*8:]))
 		if !math.IsNaN(v) && !math.IsInf(v, 0) {

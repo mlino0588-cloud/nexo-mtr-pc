@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -89,7 +91,15 @@ func Basic() wire.Metrics {
 	return v
 }
 
-type Counters struct{ q, cpu, gpu, vram uintptr }
+type Counters struct {
+	q, cpu, gpu, vram uintptr
+	lastSensors        time.Time
+	cpuTemp            *float64
+	gpuTemp            *float64
+	cpuPower           *float64
+	gpuPower           *float64
+	vramTotal          *float64
+}
 
 func NewCounters() *Counters {
 	c := &Counters{}
@@ -163,36 +173,93 @@ func values(h uintptr, groupEngines bool) []float64 {
 	}
 	return out
 }
-func (c *Counters) Read(m *wire.Metrics) {
-	if c.q == 0 {
-		return
+func bounded(value, low, high float64) *float64 {
+	if value < low || value > high {
+		return nil
 	}
-	pdh.NewProc("PdhCollectQueryData").Call(c.q)
-	var cv counterValue
-	r, _, _ := pdh.NewProc("PdhGetFormattedCounterValue").Call(c.cpu, 0x200, 0, uintptr(unsafe.Pointer(&cv)))
-	if r == 0 && cv.Status <= 1 {
-		v := cv.Value
-		m.CPU = &v
+	v := value
+	return &v
+}
+func commandOutput(name string, args ...string) string {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	Hidden(cmd)
+	output, err := cmd.Output()
+	if err != nil {
+		return ""
 	}
-	if a := values(c.gpu, true); len(a) > 0 {
-		v := 0.0
-		for _, x := range a {
-			if x > v {
-				v = x
+	return strings.TrimSpace(string(output))
+}
+func parseFirst(value string) *float64 {
+	line := strings.Split(strings.ReplaceAll(value, "\r", ""), "\n")[0]
+	n, err := strconv.ParseFloat(strings.TrimSpace(line), 64)
+	if err != nil {
+		return nil
+	}
+	return &n
+}
+func readSensors() (cpuTemp, gpuTemp, cpuPower, gpuPower, vramTotal *float64) {
+	powershell := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	cpuScript := "$v=Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty CurrentTemperature;if($v){($v/10)-273.15}"
+	if value := parseFirst(commandOutput(powershell, "-NoProfile", "-NonInteractive", "-Command", cpuScript)); value != nil {
+		cpuTemp = bounded(*value, 5, 125)
+	}
+	nvidia := commandOutput("nvidia-smi", "--query-gpu=temperature.gpu,power.draw,memory.total", "--format=csv,noheader,nounits")
+	if nvidia != "" {
+		firstLine := strings.Split(strings.ReplaceAll(nvidia, "\r", ""), "\n")[0]
+		parts := strings.Split(firstLine, ",")
+		if len(parts) >= 3 {
+			if value, err := strconv.ParseFloat(strings.TrimSpace(parts[0]), 64); err == nil {
+				gpuTemp = bounded(value, 5, 125)
+			}
+			if value, err := strconv.ParseFloat(strings.TrimSpace(parts[1]), 64); err == nil {
+				gpuPower = bounded(value, 0, 2000)
+			}
+			if value, err := strconv.ParseFloat(strings.TrimSpace(parts[2]), 64); err == nil && value > 0 {
+				bytes := value * 1024 * 1024
+				vramTotal = &bytes
 			}
 		}
-		if v > 100 {
-			v = 100
-		}
-		m.GPU = &v
 	}
-	if a := values(c.vram, false); len(a) > 0 {
-		v := 0.0
-		for _, x := range a {
-			v += x
+	return
+}
+func (c *Counters) Read(m *wire.Metrics) {
+	if c.q != 0 {
+		pdh.NewProc("PdhCollectQueryData").Call(c.q)
+		var cv counterValue
+		r, _, _ := pdh.NewProc("PdhGetFormattedCounterValue").Call(c.cpu, 0x200, 0, uintptr(unsafe.Pointer(&cv)))
+		if r == 0 && cv.Status <= 1 {
+			v := cv.Value
+			m.CPU = &v
 		}
-		m.VRAM = &v
+		if a := values(c.gpu, true); len(a) > 0 {
+			v := 0.0
+			for _, x := range a {
+				if x > v {
+					v = x
+				}
+			}
+			if v > 100 {
+				v = 100
+			}
+			m.GPU = &v
+		}
+		if a := values(c.vram, false); len(a) > 0 {
+			v := 0.0
+			for _, x := range a {
+				v += x
+			}
+			m.VRAM = &v
+		}
 	}
+	if c.lastSensors.IsZero() || time.Since(c.lastSensors) >= time.Minute {
+		c.cpuTemp, c.gpuTemp, c.cpuPower, c.gpuPower, c.vramTotal = readSensors()
+		c.lastSensors = time.Now()
+	}
+	m.CPUTemp, m.GPUTemp = c.cpuTemp, c.gpuTemp
+	m.CPUPower, m.GPUPower = c.cpuPower, c.gpuPower
+	m.VRAMTotal = c.vramTotal
 }
 func (c *Counters) Close() {
 	if c.q != 0 {

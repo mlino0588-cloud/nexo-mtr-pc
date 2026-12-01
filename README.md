@@ -14,13 +14,14 @@ Você precisa baixar apenas **um arquivo**:
 
 Se fechar a janela, abra novamente pelo atalho **Nexo MTR** no Menu Iniciar ou na Área de Trabalho. Na aba **APLICATIVOS**, você pode adicionar os arquivos executáveis autorizados, remover itens e salvar a lista.
 
-O instalador coloca os componentes internos na pasta correta, protege a conexão e configura a inicialização automática. Você não precisa baixar, mover ou executar os arquivos internos separadamente. Depois da primeira conexão, o Nexo MTR fica em segundo plano e não abre uma interface no uso diário.
+O instalador coloca os componentes internos na pasta correta, protege a conexão e configura a inicialização automática. Você não precisa baixar, mover ou executar os arquivos internos separadamente. Depois da primeira conexão, o Nexo MTR fica em segundo plano e pode ser aberto pelo ícone na área de notificação do Windows.
 
 A versão atual ainda não possui assinatura de código do Windows, então o Windows pode mostrar o nome do arquivo como aplicativo de um editor desconhecido.
 
 ## O que já funciona
 
-- telemetria de CPU, RAM, GPU, VRAM, hardware e uptime;
+- telemetria real de uso, temperatura e consumo em watts quando o Windows ou o driver fornece o sensor; quando não fornece, o celular mostra `Indisponível`;
+- RAM, VRAM, hardware e uptime;
 - histórico de inicialização, encerramento e intervalos sem contato;
 - abrir apenas aplicativos autorizados na configuração local;
 - pedir fechamento normal dos apps, sem encerramento forçado;
