@@ -2,6 +2,18 @@
 
 Agente portátil e leve para controlar e monitorar um PC Windows pelo PWA Nexo MTR.
 
+## Baixar no Windows
+
+A versão pronta fica em **Releases**, sem precisar instalar Go nem compilar o código:
+
+1. abra a versão **Nexo MTR para Windows — beta atual**;
+2. baixe `Nexo-MTR-Windows-x64.zip`;
+3. extraia todos os arquivos para uma pasta fixa;
+4. execute `Configurar.cmd` e importe o arquivo privado gerado pelo Nexo MTR Mobile;
+5. depois da configuração, use `Iniciar.cmd` ou `nexo-mtr.exe`.
+
+O pacote contém o agente `nexo-mtr.exe`, o atualizador `nexo-update.exe` e os arquivos de configuração necessários. O Windows pode avisar que a beta ainda não possui assinatura de código.
+
 ## O que já funciona
 
 - telemetria binária de CPU, RAM, GPU, VRAM, hardware e uptime;
@@ -18,7 +30,7 @@ O agente não abre porta no PC. Ele faz conexões HTTPS de saída para o servido
 
 ## Compilar
 
-Instale uma versão atual e suportada do Go no Windows. No PowerShell:
+Para desenvolver ou compilar manualmente, instale uma versão atual e suportada do Go no Windows. No PowerShell:
 
 ```powershell
 ./scripts/build.ps1
@@ -54,7 +66,7 @@ No Windows:
 4. Teste primeiro a partir da suspensão.
 5. Se o fabricante exigir, desative a Inicialização Rápida para testar o desligamento completo.
 
-Não encaminhe UDP 7/9 diretamente da internet. Use o relay autenticado. Wi‑Fi e alguns estados de energia não suportam WoL.
+Não encaminhe UDP 7/9 diretamente da internet. Use o relay autenticado. Wi-Fi e alguns estados de energia não suportam WoL.
 
 ## Segurança
 
