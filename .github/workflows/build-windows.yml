@@ -33,6 +33,21 @@ jobs:
         shell: pwsh
         run: go test ./...
 
+      - name: Validate Windows setup script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "scripts\setup.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List | Out-String | Write-Error
+            throw "PowerShell setup validation failed"
+          }
+
       - name: Build Nexo MTR components
         shell: pwsh
         run: ./scripts/build.ps1
