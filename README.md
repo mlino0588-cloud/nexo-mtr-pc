@@ -4,15 +4,15 @@ Agente portátil e leve para controlar e monitorar um PC Windows pelo PWA Nexo M
 
 ## Baixar no Windows
 
-A versão pronta fica em **Releases**, sem precisar instalar Go nem compilar o código:
+A versão oficial pronta fica em **Releases**, sem precisar instalar Go nem compilar o código:
 
-1. abra a versão **Nexo MTR para Windows — beta atual**;
+1. abra a versão **Nexo MTR para Windows**;
 2. baixe `Nexo-MTR-Windows-x64.zip`;
 3. extraia todos os arquivos para uma pasta fixa;
 4. execute `Configurar.cmd` e importe o arquivo privado gerado pelo Nexo MTR Mobile;
 5. depois da configuração, use `Iniciar.cmd` ou `nexo-mtr.exe`.
 
-O pacote contém o agente `nexo-mtr.exe`, o atualizador `nexo-update.exe` e os arquivos de configuração necessários. O Windows pode avisar que a beta ainda não possui assinatura de código.
+O pacote contém o agente `nexo-mtr.exe`, o atualizador `nexo-update.exe` e os arquivos de configuração necessários. A versão atual ainda não possui assinatura de código do Windows.
 
 ## O que já funciona
 
@@ -46,7 +46,7 @@ Os arquivos portáteis ficam em `bin/`. Copie a pasta para um local fixo, abra `
 4. Observe por 10 minutos em repouso e durante uma atualização do painel.
 5. O limite de 150 MB vale para o agente, sem contar a janela PowerShell da configuração.
 
-O código define limite de memória do runtime em 48 MB, mas o consumo total precisa ser validado no Windows real. O projeto ainda é beta e não recebeu assinatura de código do Windows.
+O código define limite de memória do runtime em 48 MB, mas o consumo total precisa ser validado no Windows real. A versão atual ainda não recebeu assinatura de código do Windows.
 
 ## Wake-on-LAN
 
