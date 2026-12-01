@@ -1,0 +1,34 @@
+# Local configuration, identities and runtime data
+.env
+.env.*
+!.env.example
+config.json
+*.local.json
+state/
+data/
+private/
+*.log
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.db
+*.db-*
+*.sqlite*
+*.exe
+*.zip
+bin/
+dist/
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Downloaded pairing and release secrets
+*nexo-conexao*
+*conexao-privada*
+*update.key
+release/
+backup-*/
+.update-*/
+.vercel/
