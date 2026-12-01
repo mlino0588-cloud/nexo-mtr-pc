@@ -32,13 +32,10 @@ Source: "..\bin\Configurar.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\Iniciar.cmd"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Nexo MTR"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
 Name: "{autoprograms}\Configurar Nexo MTR"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup"; WorkingDir: "{app}"
-Name: "{autodesktop}\Nexo MTR"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{userstartup}\Nexo MTR"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
 
-[Tasks]
-Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDescription: "Atalhos:"; Flags: checkedonce
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Nexo MTR"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup"; WorkingDir: "{app}"; Description: "Configurar o Nexo MTR agora"; Flags: nowait postinstall skipifsilent

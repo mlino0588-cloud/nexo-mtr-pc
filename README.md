@@ -9,10 +9,10 @@ Você precisa baixar apenas **um arquivo**:
 1. abra **Releases**;
 2. baixe `Nexo-MTR-Setup.exe`;
 3. dê dois cliques no instalador;
-4. siga a tela de instalação;
-5. ao terminar, o próprio instalador abre a configuração do Nexo MTR.
+4. no celular, abra Ajustes → Conectar meu PC e gere um código;
+5. digite o código no instalador e clique em **Conectar e concluir**.
 
-O instalador coloca os componentes internos na pasta correta, cria o atalho e configura a inicialização automática. Você não precisa baixar, mover ou executar os arquivos internos separadamente.
+O instalador coloca os componentes internos na pasta correta, protege a conexão e configura a inicialização automática. Você não precisa baixar, mover ou executar os arquivos internos separadamente. Depois da primeira conexão, o Nexo MTR fica em segundo plano e não abre uma interface no uso diário.
 
 A versão atual ainda não possui assinatura de código do Windows, então o Windows pode mostrar o nome do arquivo como aplicativo de um editor desconhecido.
 
@@ -25,8 +25,10 @@ A versão atual ainda não possui assinatura de código do Windows, então o Win
 - desligamento remoto com 45 segundos para cancelar;
 - print pontual opcional, reduzido para até 1280×720 e removido da memória após o envio;
 - relay opcional para Wake-on-LAN;
-- configuração visual integrada ao instalador;
+- configuração automática por código de uso único;
 - atualização protegida por assinatura Ed25519.
+
+O “agente” citado neste projeto não é uma IA: é apenas o processo leve que recebe os comandos autorizados do celular e envia as métricas do Windows.
 
 O agente não abre porta no PC. Ele faz conexões HTTPS de saída para o servidor mobile. Tokens, MACs, configurações privadas e chaves de assinatura são ignorados pelo Git.
 
@@ -78,4 +80,4 @@ Não encaminhe UDP 7/9 diretamente da internet. Use o relay autenticado. Wi-Fi e
 - O fechamento envia `WM_CLOSE` ao processo iniciado pelo Nexo.
 - Atualizações exigem assinatura e versão crescente.
 
-Licença ainda não definida. Não redistribua o instalador como versão oficial antes da primeira auditoria e dos testes no Windows.
+Licença ainda não definida.

@@ -29,6 +29,10 @@ jobs:
           go-version-file: go.mod
           cache: false
 
+      - name: Test agent and protocol
+        shell: pwsh
+        run: go test ./...
+
       - name: Build Nexo MTR components
         shell: pwsh
         run: ./scripts/build.ps1
