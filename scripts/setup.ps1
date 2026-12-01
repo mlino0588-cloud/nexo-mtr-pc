@@ -12,8 +12,8 @@ $script:appList = New-Object System.Collections.ArrayList
 $script:agentToken = ''
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Nexo MTR - Configurar'
-$form.Size = New-Object Drawing.Size(660,650)
+$form.Text = 'Nexo MTR - Conectar e configurar'
+$form.Size = New-Object Drawing.Size(660,700)
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = [Drawing.Color]::FromArgb(16,16,16)
 $form.ForeColor = [Drawing.Color]::White
@@ -53,13 +53,13 @@ function ButtonAt($parent,$text,$x,$y,$width,$action) {
   return $button
 }
 
-$connection = Page 'Conectar'
-$apps = Page 'Aplicativos'
-$diagnostics = Page 'Diagnostico / WoL'
+$connection = Page 'CONECTAR CELULAR'
+$apps = Page 'APLICATIVOS'
+$diagnostics = Page 'DIAGNOSTICO / WoL'
 
-LabelAt $connection 'NEXO MTR  /  Seu PC. Na sua mao.' 22 22 | Out-Null
-LabelAt $connection 'No celular: Ajustes > Conectar meu PC > Gerar codigo.' 22 65 | Out-Null
-LabelAt $connection 'Digite o codigo de 10 caracteres:' 22 125 | Out-Null
+LabelAt $connection 'NEXO MTR  /  CONECTAR ESTE PC' 22 22 | Out-Null
+LabelAt $connection 'No celular, entre na sua conta e abra Ajustes > Conectar meu PC.' 22 65 | Out-Null
+LabelAt $connection 'COLE OU DIGITE AQUI O CODIGO DE 10 CARACTERES:' 22 125 | Out-Null
 
 $code = New-Object Windows.Forms.TextBox
 $code.Location = New-Object Drawing.Point(22,165)
@@ -145,7 +145,7 @@ function LoadConfig($config) {
   RefreshApps
 }
 
-$connectButton = ButtonAt $connection 'Conectar e concluir' 22 330 270 {
+$connectButton = ButtonAt $connection 'CONECTAR ESTE PC' 22 330 270 {
   try {
     $normalized = ($code.Text.ToUpper() -replace '[^A-Z0-9]','')
     if($normalized.Length -ne 10) { throw 'Digite o codigo de 10 caracteres mostrado no celular.' }
@@ -180,13 +180,13 @@ ButtonAt $connection 'Salvar permissoes' 312 330 270 {
   }
 } | Out-Null
 
-LabelAt $apps 'Autorize apenas aplicativos que voce conhece. Nao existe comando remoto de terminal.' 22 22 560 42 | Out-Null
+LabelAt $apps 'Escolha os aplicativos .exe que poderao ser abertos pelo celular. Nao existe comando remoto de terminal.' 22 22 560 42 | Out-Null
 $grid = New-Object Windows.Forms.ListBox
 $grid.Location = New-Object Drawing.Point(22,80)
 $grid.Size = New-Object Drawing.Size(560,330)
 $apps.Controls.Add($grid)
 
-ButtonAt $apps 'Adicionar app' 22 430 180 {
+ButtonAt $apps 'ADICIONAR APLICATIVO (.EXE)' 22 430 270 {
   if($script:appList.Count -ge 24) { return }
   $picker = New-Object Windows.Forms.OpenFileDialog
   $picker.Filter = 'Aplicativos Windows|*.exe'
@@ -201,14 +201,14 @@ ButtonAt $apps 'Adicionar app' 22 430 180 {
   }
 } | Out-Null
 
-ButtonAt $apps 'Remover selecionado' 215 430 180 {
+ButtonAt $apps 'REMOVER SELECIONADO' 312 430 270 {
   if($grid.SelectedIndex -ge 0) {
     $script:appList.RemoveAt($grid.SelectedIndex)
     RefreshApps
   }
 } | Out-Null
 
-ButtonAt $apps 'Salvar aplicativos' 408 430 174 {
+ButtonAt $apps 'SALVAR LISTA DE APLICATIVOS' 22 480 560 {
   try {
     SaveConfig
     StartAgent
@@ -218,7 +218,7 @@ ButtonAt $apps 'Salvar aplicativos' 408 430 174 {
   }
 } | Out-Null
 
-LabelAt $apps 'Fechar envia um pedido normal somente ao processo iniciado pelo Nexo. Trabalho nao salvo pode pedir confirmacao no PC.' 22 485 560 58 | Out-Null
+LabelAt $apps 'Fechar envia um pedido normal somente ao processo iniciado pelo Nexo. Trabalho nao salvo pode pedir confirmacao no PC.' 22 535 560 58 | Out-Null
 
 $report = New-Object Windows.Forms.TextBox
 $report.Multiline = $true
@@ -265,4 +265,9 @@ if(Test-Path $ConfigPath) {
 }
 
 $form.AcceptButton = $connectButton
+$form.Add_Shown({
+  $form.Activate()
+  $tabs.SelectedTab = $connection
+  $code.Focus()
+})
 [void]$form.ShowDialog()

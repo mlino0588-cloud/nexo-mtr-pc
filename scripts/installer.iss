@@ -1,5 +1,5 @@
 #define MyAppName "Nexo MTR"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Nexo"
 #define MyAppExeName "nexo-mtr.exe"
 
@@ -32,13 +32,11 @@ Source: "..\bin\Configurar.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\Iniciar.cmd"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Configurar Nexo MTR"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup"; WorkingDir: "{app}"
-
-[Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Nexo MTR"; Flags: uninsdeletevalue
+Name: "{autoprograms}\Nexo MTR - Conectar celular"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\Nexo MTR - Conectar celular"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup"; WorkingDir: "{app}"; Description: "Configurar o Nexo MTR agora"; Flags: nowait postinstall skipifsilent
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -WindowStyle Hidden -File ""{app}\setup.ps1"""; WorkingDir: "{app}"; Description: "Abrir a tela para conectar o celular"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /IM nexo-mtr.exe /F"; Flags: runhidden; RunOnceId: "StopNexoMTR"
