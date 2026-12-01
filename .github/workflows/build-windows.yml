@@ -54,8 +54,8 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/build.ps1
-          & "bin\Nexo-MTR-App.exe" --self-test
-          if ($LASTEXITCODE -ne 0) { throw "Graphical launcher self-test failed" }
+          $launcherTest = Start-Process "bin\Nexo-MTR-App.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($launcherTest.ExitCode -ne 0) { throw "Graphical launcher self-test failed" }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "bin\setup.ps1" -SelfTest
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "bin\tray.ps1" -SelfTest
 
@@ -100,8 +100,8 @@ jobs:
           if ($shortcut.TargetPath -ne $expectedTarget) {
             throw "Start menu shortcut points to '$($shortcut.TargetPath)' instead of '$expectedTarget'"
           }
-          & (Join-Path $target "Nexo-MTR-App.exe") --self-test
-          if ($LASTEXITCODE -ne 0) { throw "Installed graphical launcher self-test failed" }
+          $installedLauncher = Start-Process (Join-Path $target "Nexo-MTR-App.exe") -ArgumentList "--self-test" -Wait -PassThru
+          if ($installedLauncher.ExitCode -ne 0) { throw "Installed graphical launcher self-test failed" }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $target "setup.ps1") -SelfTest
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $target "tray.ps1") -SelfTest
           & (Join-Path $target "unins000.exe") /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
