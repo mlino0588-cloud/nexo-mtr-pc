@@ -1,42 +1,44 @@
 # Nexo MTR — PC
 
-Agente portátil e leve para controlar e monitorar um PC Windows pelo PWA Nexo MTR.
+Aplicativo para controlar e monitorar um PC Windows pelo Nexo MTR Mobile.
 
-## Baixar no Windows
+## Instalar no Windows
 
-A versão oficial pronta fica em **Releases**, sem precisar instalar Go nem compilar o código:
+Você precisa baixar apenas **um arquivo**:
 
-1. abra a versão **Nexo MTR para Windows**;
-2. baixe `Nexo-MTR-Windows-x64.zip`;
-3. extraia todos os arquivos para uma pasta fixa;
-4. execute `Configurar.cmd` e importe o arquivo privado gerado pelo Nexo MTR Mobile;
-5. depois da configuração, use `Iniciar.cmd` ou `nexo-mtr.exe`.
+1. abra **Releases**;
+2. baixe `Nexo-MTR-Setup.exe`;
+3. dê dois cliques no instalador;
+4. siga a tela de instalação;
+5. ao terminar, o próprio instalador abre a configuração do Nexo MTR.
 
-O pacote contém o agente `nexo-mtr.exe`, o atualizador `nexo-update.exe` e os arquivos de configuração necessários. A versão atual ainda não possui assinatura de código do Windows.
+O instalador coloca os componentes internos na pasta correta, cria o atalho e configura a inicialização automática. Você não precisa baixar, mover ou executar os arquivos internos separadamente.
+
+A versão atual ainda não possui assinatura de código do Windows, então o Windows pode mostrar o nome do arquivo como aplicativo de um editor desconhecido.
 
 ## O que já funciona
 
-- telemetria binária de CPU, RAM, GPU, VRAM, hardware e uptime;
+- telemetria de CPU, RAM, GPU, VRAM, hardware e uptime;
 - histórico de inicialização, encerramento e intervalos sem contato;
 - abrir apenas aplicativos autorizados na configuração local;
 - pedir fechamento normal dos apps, sem encerramento forçado;
 - desligamento remoto com 45 segundos para cancelar;
 - print pontual opcional, reduzido para até 1280×720 e removido da memória após o envio;
 - relay opcional para Wake-on-LAN;
-- configuração visual sob demanda com `nexo-mtr.exe --setup`;
-- atualizador que aceita apenas pacotes assinados com Ed25519.
+- configuração visual integrada ao instalador;
+- atualização protegida por assinatura Ed25519.
 
 O agente não abre porta no PC. Ele faz conexões HTTPS de saída para o servidor mobile. Tokens, MACs, configurações privadas e chaves de assinatura são ignorados pelo Git.
 
-## Compilar
+## Compilar para desenvolvimento
 
-Para desenvolver ou compilar manualmente, instale uma versão atual e suportada do Go no Windows. No PowerShell:
+Para desenvolver ou compilar manualmente, instale uma versão atual e suportada do Go no Windows:
 
 ```powershell
 ./scripts/build.ps1
 ```
 
-Os arquivos portáteis ficam em `bin/`. Copie a pasta para um local fixo, abra `Configurar.cmd`, importe o arquivo privado gerado pelo PWA e selecione os apps permitidos.
+A publicação oficial é gerada automaticamente pelo GitHub Actions como `Nexo-MTR-Setup.exe`.
 
 ## Medir RAM e CPU
 
@@ -44,9 +46,9 @@ Os arquivos portáteis ficam em `bin/`. Copie a pasta para um local fixo, abra `
 2. Abra o Gerenciador de Tarefas → Detalhes.
 3. Localize `nexo-mtr.exe` e adicione as colunas Memória e CPU.
 4. Observe por 10 minutos em repouso e durante uma atualização do painel.
-5. O limite de 150 MB vale para o agente, sem contar a janela PowerShell da configuração.
+5. O limite de 150 MB vale para o agente.
 
-O código define limite de memória do runtime em 48 MB, mas o consumo total precisa ser validado no Windows real. A versão atual ainda não recebeu assinatura de código do Windows.
+O código define limite de memória do runtime em 48 MB, mas o consumo total precisa ser validado no Windows real.
 
 ## Wake-on-LAN
 
@@ -76,4 +78,4 @@ Não encaminhe UDP 7/9 diretamente da internet. Use o relay autenticado. Wi-Fi e
 - O fechamento envia `WM_CLOSE` ao processo iniciado pelo Nexo.
 - Atualizações exigem assinatura e versão crescente.
 
-Licença ainda não definida. Não redistribua binários como versão oficial antes da primeira auditoria e dos testes no Windows.
+Licença ainda não definida. Não redistribua o instalador como versão oficial antes da primeira auditoria e dos testes no Windows.
